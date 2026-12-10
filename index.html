@@ -29,6 +29,7 @@ input,select,textarea{width:100%;background:#050a14;color:var(--tx);border:1px s
 .mb{background:var(--cd);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;border:1px solid var(--ac)}
 #ts{position:fixed;bottom:20px;left:12px;right:12px;background:#0d2040;border:1px solid var(--ac);padding:12px;border-radius:12px;z-index:10;text-align:center}
 .lg{max-width:380px;margin:12vh auto}
+.r3{display:grid;grid-template-columns:1fr 2fr 1.3fr;gap:6px}
 </style></head><body>
 <div id=app></div><div id=md hidden></div><div id=ts hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.1"></script>
@@ -80,57 +81,69 @@ const V={mem,home,al,prof},go=id=>{S.sel=id;S.tab='prof';render()};
 function render(){if(!$('#m'))return;const un=S.al.filter(a=>!a.read).length;
 $('#nv').innerHTML=adm()?[['mem','المشتركين'],['home','الرئيسية'],['al','التنبيهات'+(un?' 🔴'+un:'')]].map(([k,n])=>`<button class="${S.tab===k||(S.tab==='prof'&&k==='mem')?'on':''}" onclick="S.tab='${k}';render()">${n}</button>`).join(''):'';
 $('#m').innerHTML=V[S.tab]()}
-const row=m=>{const[c,t]=st(m);return `<div class=cr><div onclick="go('${m.id}')"><b>${esc(m.name)}</b><small>${esc(loc(m.phone))}</small><small class=${c}>● ${t}${m.sub_end?' · '+fd(m.sub_end):''}</small></div>${adm()?`<div class=cx><button class=b onclick="renewForm('${m.id}')">تجديد</button><button class="b wa" onclick="waRem('${m.id}')">تنبيه اشتراكك راح يخلص</button></div>`:''}</div>`},
+const row=m=>{const[c,t]=st(m);return `<div class=cr><div onclick="go('${m.id}')"><b>${esc(m.name)}</b><small>${esc(loc(m.phone))}${m.birth?' · '+ageOf(m.birth)+' سنة':''}</small><small class=${c}>● ${t}${m.sub_end?' · '+fd(m.sub_end):''}</small></div>${adm()?`<div class=cx><button class=b onclick="renewForm('${m.id}')">تجديد</button><button class="b wa" onclick="waRem('${m.id}')">تنبيه اشتراكك راح يخلص</button></div>`:''}</div>`},
 list=()=>{const q=digits(S.q).trim().toLowerCase();return S.m.filter(m=>(!q||m.name.toLowerCase().includes(q)||m.phone.includes(q)||loc(m.phone).includes(q))&&(S.f==='all'||st(m)[0]===S.f)).sort((a,b)=>(a.sub_end||'9')<(b.sub_end||'9')?-1:1).slice(0,150).map(row).join('')||'<small>لا يوجد مشتركين</small>'};
 function mem(){return `<button class=b style="width:100%;font-size:18px;padding:14px" onclick=memForm()>+ مشترك جديد</button>
 <input placeholder="🔍 ابحث بالاسم أو الرقم" value="${esc(S.q)}" oninput="S.q=this.value;$('#res').innerHTML=list()">
 <div class=bt>${[['all','الكل'],['gn','فعّال'],['yl','قريب'],['rd','منتهي']].map(([k,n])=>`<button class="b ${S.f===k?'':'g'}" onclick="S.f='${k}';render()">${n}</button>`).join('')}</div><div id=res class=cd>${list()}</div>`}
 
 function prof(){const m=S.m.find(x=>x.id===S.sel),back=`<button class="b g" onclick="S.tab='mem';render()">← رجوع</button>`;if(!m)return back;const[c,t]=st(m),v=S.pv[m.id]||{};
-let h=back+`<div class=cd><h3>${esc(m.name)}</h3><small>${esc(loc(m.phone))}${m.gender?' · '+esc(m.gender):''}${m.birth?' · '+fd(m.birth):''}</small><div class="big ${c}">${t}${m.sub_end?' · '+fd(m.sub_end):''}</div>${adm()?`<div class=bt><button class=b onclick="renewForm('${m.id}')">تجديد الاشتراك</button><button class="b wa" onclick="waRem('${m.id}')">تنبيه اشتراكك راح يخلص</button></div>`:''}</div>`;
+let h=back+`<div class=cd><h3>${esc(m.name)}</h3><small>${esc(loc(m.phone))}${m.gender?' · '+esc(m.gender):''}${m.birth?' · '+fd(m.birth)+' ('+ageOf(m.birth)+' سنة)':''}</small><div class="big ${c}">${t}${m.sub_end?' · '+fd(m.sub_end):''}</div>${adm()?`<div class=bt><button class=b onclick="renewForm('${m.id}')">تجديد الاشتراك</button><button class="b wa" onclick="waRem('${m.id}')">تنبيه اشتراكك راح يخلص</button></div>`:''}</div>`;
 if(!adm())return h;
 const R=S.rn.filter(r=>r.member_id===m.id).reverse();
 return h+`<div class=cd><h3>سجل الاشتراكات</h3>${R.map(r=>{const pd=sum(S.py.filter(p=>p.renewal_id===r.id),p=>p.amount),rem=r.price-pd;return `<div class=cr><div style="cursor:default"><b>${fd(r.start_date)} ← ${fd(r.end_date)}</b><small>${r.months} شهر · السعر ${fmt(r.price)} · مدفوع ${fmt(pd)}</small></div><div class=cx><b class="${rem>0?'rd':'gn'}">${rem>0?'باقي '+fmt(rem):'مسدّد ✅'}</b>${rem>0?`<button class=b onclick="payForm('${r.id}')">دفعة</button>`:''}</div></div>`}).join('')||'<small>لا توجد اشتراكات</small>'}</div>
 <div class=cd><h3>المعلومات الصحية والرياضية</h3><small>مشاكل صحية: ${v.health_issue?'نعم':'لا'}</small>${[['التفاصيل',v.health_details],['الإصابات',v.injuries],['ملاحظات صحية',v.health_notes],['الطول',v.height&&v.height+' سم'],['الوزن الابتدائي',v.start_weight&&v.start_weight+' كغم'],['الهدف',v.goal],['ملاحظات',v.notes]].filter(x=>x[1]).map(x=>`<small>${x[0]}: ${esc(x[1])}</small>`).join('')}<small>سجّله: ${esc(S.pf[m.created_by]||'—')} · ${fd((m.created_at||'').slice(0,10))}</small></div>
 <div class=bt><button class="b g" onclick="memForm('${m.id}')">تعديل</button><button class="b r" onclick="delMem('${m.id}')">حذف</button></div>`}
 
-function memForm(id){const m=S.m.find(x=>x.id===id)||{},v=S.pv[id]||{};modal(`<h3>${id?'تعديل مشترك':'مشترك جديد'}</h3>
+const MN=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'],
+age=(y,m,d)=>{const t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d))a--;return a},
+ageOf=b=>{if(!b)return'';const[y,m,d]=b.split('-').map(Number);return age(y,m,d)},
+agn=()=>{const y=+$('#by').value;$('#ag').textContent=y?' — العمر: '+age(y,+$('#bm').value||1,+$('#bd').value||1)+' سنة':''},
+bval=()=>{const y=$('#by').value,m=$('#bm').value,d=$('#bd').value;return y&&m&&d?`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:null},
+bsel=b=>{const[y,m,d]=(b||'--').split('-').map(Number),Y=new Date().getFullYear();
+return `<label>تاريخ الميلاد<b id=ag></b></label><div class=r3><select id=bd onchange=agn()><option value="">اليوم</option>${Array.from({length:31},(_,i)=>`<option ${d===i+1?'selected':''}>${i+1}</option>`).join('')}</select><select id=bm onchange=agn()><option value="">الشهر</option>${MN.map((n,i)=>`<option value=${i+1} ${m===i+1?'selected':''}>${n}</option>`).join('')}</select><select id=by onchange=agn()><option value="">السنة</option>${Array.from({length:Y-1939},(_,i)=>`<option ${y===Y-i?'selected':''}>${Y-i}</option>`).join('')}</select></div>`},
+sq=()=>{const e=$('#sr');if(e)e.textContent='المتبقي: '+fmt(num($('#sp').value)-num($('#sa').value))};
+function memForm(id){K=crypto.randomUUID();const m=S.m.find(x=>x.id===id)||{},v=S.pv[id]||{};modal(`<h3>${id?'تعديل مشترك':'مشترك جديد'}</h3>
 <input id=n placeholder="الاسم الكامل *" value="${esc(m.name)}"><input id=h inputmode=tel placeholder="رقم الهاتف *" value="${esc(loc(m.phone))}">
-<label>تاريخ الميلاد</label><input id=b type=date value="${m.birth||''}"><select id=g><option value="">الجنس</option><option ${m.gender==='ذكر'?'selected':''}>ذكر</option><option ${m.gender==='أنثى'?'selected':''}>أنثى</option></select>
-<select id=hi><option value=0>مشاكل صحية؟ لا</option><option value=1 ${v.health_issue?'selected':''}>مشاكل صحية؟ نعم</option></select>
+${bsel(m.birth)}<select id=g><option value="">الجنس</option><option ${m.gender==='ذكر'?'selected':''}>ذكر</option><option ${m.gender==='أنثى'?'selected':''}>أنثى</option></select>
+${id?'':`<h3 style="margin-top:10px">الاشتراك</h3><small>اترك السعر فارغاً إذا بدون اشتراك</small><select id=sm>${[1,2,3,6,12].map(x=>`<option value=${x}>${x} شهر</option>`).join('')}</select><input id=sp inputmode=numeric placeholder="سعر الاشتراك" oninput=sq()><input id=sa inputmode=numeric placeholder="المبلغ المستلم" oninput=sq()><div class=big id=sr></div>`}
+<h3 style="margin-top:10px">معلومات إضافية</h3><select id=hi><option value=0>مشاكل صحية؟ لا</option><option value=1 ${v.health_issue?'selected':''}>مشاكل صحية؟ نعم</option></select>
 <textarea id=hd placeholder="تفاصيل المشاكل الصحية">${esc(v.health_details)}</textarea><input id=ij placeholder="الإصابات السابقة" value="${esc(v.injuries)}"><input id=hn placeholder="ملاحظات صحية" value="${esc(v.health_notes)}">
 <input id=ht inputmode=numeric placeholder="الطول (سم)" value="${v.height||''}"><input id=wt inputmode=numeric placeholder="الوزن الابتدائي (كغم)" value="${v.start_weight||''}">
 <select id=gl><option value="">الهدف التدريبي</option>${['تضخيم','تنشيف','لياقة وصحة','زيادة القوة'].map(x=>`<option ${v.goal===x?'selected':''}>${x}</option>`).join('')}</select><textarea id=nt placeholder="ملاحظات إضافية">${esc(v.notes)}</textarea>
-<button class=b id=ms onclick="saveMem('${id||''}')">حفظ</button>`)}
+<button class=b id=ms onclick="saveMem('${id||''}')">حفظ</button>`);agn();sq()}
 async function saveMem(id){const name=$('#n').value.trim(),phone=norm($('#h').value);if(!name)return toast('اكتب الاسم');if(!phone)return toast('رقم الهاتف غير صحيح (07XXXXXXXXX)');
+const bv=bval(),bp=[$('#bd').value,$('#bm').value,$('#by').value].filter(Boolean).length;if(bp&&(bp<3||(bv&&new Date(bv).getUTCDate()!==+$('#bd').value)))return toast('تاريخ الميلاد غير مكتمل أو غير صحيح');
+const price=id?0:num($('#sp').value),paid=id?0:num($('#sa').value);if(paid>price)return toast('المبلغ المستلم أكبر من سعر الاشتراك');
 const f=x=>$('#'+x).value.trim()||null,pv={health_issue:$('#hi').value==='1',health_details:f('hd'),injuries:f('ij'),health_notes:f('hn'),height:num($('#ht').value)||null,start_weight:num($('#wt').value)||null,goal:f('gl'),notes:f('nt')};$('#ms').disabled=true;
-try{if(id){const a=await sb.from('members').update({name,phone,birth:f('b'),gender:f('g')}).eq('id',id);if(a.error)throw a.error;const b=await sb.from('member_private').upsert({member_id:id,...pv});if(b.error)throw b.error}
-else{const r=await rpc('g_add_member',{p_name:name,p_phone:phone,p_birth:f('b'),p_gender:f('g'),p_health:pv.health_issue,p_hdetails:pv.health_details,p_injuries:pv.injuries,p_hnotes:pv.health_notes,p_height:pv.height,p_weight:pv.start_weight,p_goal:pv.goal,p_notes:pv.notes});if(!r){closeM();return}}
+try{if(id){const a=await sb.from('members').update({name,phone,birth:bv,gender:f('g')}).eq('id',id);if(a.error)throw a.error;const b=await sb.from('member_private').upsert({member_id:id,...pv});if(b.error)throw b.error}
+else{const r=await rpc('g_add_member',{p_name:name,p_phone:phone,p_birth:bv,p_gender:f('g'),p_health:pv.health_issue,p_hdetails:pv.health_details,p_injuries:pv.injuries,p_hnotes:pv.health_notes,p_height:pv.height,p_weight:pv.start_weight,p_goal:pv.goal,p_notes:pv.notes,p_months:price?Number($('#sm').value):null,p_price:price||null,p_paid:price?paid:null,p_method:'cash',p_idem:K});if(!r){closeM();return}}
 closeM();load()}catch(e){fail(e);$('#ms').disabled=false}}
 async function delMem(id){if(!confirm('حذف المشترك نهائياً؟ (غير ممكن إذا له اشتراكات مسجلة)'))return;const{error}=await sb.from('members').delete().eq('id',id);if(error)return fail(error);S.tab='mem';load()}
 
 const rt=()=>$('#rr').textContent='المتبقي: '+fmt(num($('#rp').value)-num($('#ra').value));
-function renewForm(id){K=crypto.randomUUID();const m=S.m.find(x=>x.id===id),s=m.sub_end&&dd(m)>=0?m.sub_end:today();
-modal(`<h3>تجديد — ${esc(m.name)}</h3><label>المدة</label><select id=rm>${[1,2,3,6,12].map(x=>`<option value=${x}>${x} شهر</option>`).join('')}</select><label>تاريخ البداية</label><input id=rs type=date value="${s}"><input id=rp inputmode=numeric placeholder="سعر الاشتراك" oninput=rt()><input id=ra inputmode=numeric placeholder="المبلغ المستلم" oninput=rt()><select id=rd><option value=cash>نقداً</option><option value=transfer>تحويل</option></select><div class=big id=rr></div><button class=b id=rb onclick="saveRenew('${id}')">حفظ التجديد</button>`);rt()}
+function renewForm(id){K=crypto.randomUUID();const m=S.m.find(x=>x.id===id),act=m.sub_end&&dd(m)>=0;
+modal(`<h3>تجديد — ${esc(m.name)}</h3><label>المدة</label><select id=rm>${[1,2,3,6,12].map(x=>`<option value=${x}>${x} شهر</option>`).join('')}</select><label>يبدأ</label><select id=rs>${act?`<option value="${m.sub_end}">بعد انتهاء الحالي (${fd(m.sub_end)})</option>`:''}<option value="${today()}">من اليوم</option></select><input id=rp inputmode=numeric placeholder="سعر الاشتراك" oninput=rt()><input id=ra inputmode=numeric placeholder="المبلغ المستلم" oninput=rt()><select id=rd><option value=cash>نقداً</option><option value=transfer>تحويل</option></select><div class=big id=rr></div><button class=b id=rb onclick="saveRenew('${id}')">حفظ التجديد</button>`);rt()}
 async function saveRenew(id){const price=num($('#rp').value),paid=num($('#ra').value);if(price<=0)return toast('اكتب سعر الاشتراك');if(paid>price)return toast('المبلغ المستلم أكبر من السعر');$('#rb').disabled=true;
 try{const r=await rpc('g_renew',{p_member:id,p_start:$('#rs').value,p_months:Number($('#rm').value),p_price:price,p_paid:paid,p_method:$('#rd').value,p_idem:K});closeM();if(r)load()}catch(e){fail(e);$('#rb').disabled=false}}
-function payForm(rid){K=crypto.randomUUID();modal(`<h3>تسديد دفعة</h3><input id=pa inputmode=numeric placeholder="المبلغ"><label>التاريخ</label><input id=pd type=date value="${today()}"><select id=pm><option value=cash>نقداً</option><option value=transfer>تحويل</option></select><button class=b id=ps onclick="savePay('${rid}')">حفظ</button>`)}
+function payForm(rid){K=crypto.randomUUID();modal(`<h3>تسديد دفعة</h3><input id=pa inputmode=numeric placeholder="المبلغ"><select id=pm><option value=cash>نقداً</option><option value=transfer>تحويل</option></select><button class=b id=ps onclick="savePay('${rid}')">حفظ</button>`)}
 async function savePay(rid){const a=num($('#pa').value);if(a<=0)return toast('اكتب المبلغ');$('#ps').disabled=true;
-try{const r=await rpc('g_pay',{p_renewal:rid,p_amount:a,p_date:$('#pd').value,p_method:$('#pm').value,p_idem:K});closeM();if(r)load()}catch(e){fail(e);$('#ps').disabled=false}}
-function expForm(){modal(`<h3>مصروف جديد</h3><input id=en placeholder="اسم المصروف"><input id=ea inputmode=numeric placeholder="المبلغ"><label>التاريخ</label><input id=ed type=date value="${today()}"><input id=ex placeholder="وصف (اختياري)"><button class=b id=es onclick=saveExp()>حفظ</button>`)}
+try{const r=await rpc('g_pay',{p_renewal:rid,p_amount:a,p_date:today(),p_method:$('#pm').value,p_idem:K});closeM();if(r)load()}catch(e){fail(e);$('#ps').disabled=false}}
+function expForm(){modal(`<h3>مصروف جديد</h3><input id=en placeholder="اسم المصروف"><input id=ea inputmode=numeric placeholder="المبلغ"><input id=ex placeholder="وصف (اختياري)"><button class=b id=es onclick=saveExp()>حفظ</button>`)}
 async function saveExp(){const name=$('#en').value.trim(),amount=num($('#ea').value);if(!name||amount<=0)return toast('اكتب الاسم والمبلغ');$('#es').disabled=true;
-const{error}=await sb.from('expenses').insert({name,amount,exp_date:$('#ed').value,descr:$('#ex').value.trim()||null});if(error){fail(error);$('#es').disabled=false;return}closeM();load()}
+const{error}=await sb.from('expenses').insert({name,amount,exp_date:today(),descr:$('#ex').value.trim()||null});if(error){fail(error);$('#es').disabled=false;return}closeM();load()}
 
 const card=(a,b,c)=>`<div class=cd><small>${a}</small><div class="big ${c||''}">${b}</div></div>`;
-function home(){const mo=S.mo||today().slice(0,7),inM=d=>(d||'').slice(0,7)===mo,cnt=k=>S.m.filter(m=>st(m)[0]===k).length,
-rev=sum(S.py.filter(p=>inM(p.pay_date)),p=>p.amount),ex=sum(S.ex.filter(e=>inM(e.exp_date)),e=>e.amount),
-debts=sum(S.rn,r=>Math.max(0,r.price-sum(S.py.filter(p=>p.renewal_id===r.id),p=>p.amount)));
+function home(){const mo=today().slice(0,7),cnt=k=>S.m.filter(m=>st(m)[0]===k).length,
+mr=k=>sum(S.py.filter(p=>p.pay_date.slice(0,7)===k),p=>p.amount),mx=k=>sum(S.ex.filter(e=>e.exp_date.slice(0,7)===k),e=>e.amount),
+debts=sum(S.rn,r=>Math.max(0,r.price-sum(S.py.filter(p=>p.renewal_id===r.id),p=>p.amount))),
+ks=[...new Set([mo,...S.py.map(p=>p.pay_date.slice(0,7)),...S.ex.map(e=>e.exp_date.slice(0,7))])].sort().reverse();
 return `<div class=gr>${card('كل المشتركين',S.m.length)}${card('اشتراك فعّال',cnt('gn'),'gn')}${card('ينتهي خلال 3 أيام',cnt('yl'),'yl')}${card('منتهي',cnt('rd'),'rd')}</div>
-<input type=month value="${mo}" onchange="S.mo=this.value;render()">
-<div class=gr>${card('المقبوض',fmt(rev),'gn')}${card('المصاريف',fmt(ex),'rd')}${card('صافي الربح',fmt(rev-ex),rev-ex>=0?'gn':'rd')}${card('ديون متبقية',fmt(debts),'yl')}</div>
+<h3>هذا الشهر</h3><div class=gr>${card('المقبوض',fmt(mr(mo)),'gn')}${card('المصاريف',fmt(mx(mo)),'rd')}${card('صافي الربح',fmt(mr(mo)-mx(mo)),mr(mo)-mx(mo)>=0?'gn':'rd')}${card('ديون متبقية',fmt(debts),'yl')}</div>
 <button class=b style="width:100%" onclick=expForm()>+ مصروف</button>
+<div class=cd><h3>الأرباح شهر بشهر</h3>${ks.map(k=>{const r=mr(k),x=mx(k);return `<div class=ro style="cursor:default"><span><b>${MN[+k.slice(5)-1]} ${k.slice(0,4)}</b><small>مقبوض ${fmt(r)} · مصاريف ${fmt(x)}</small></span><b class="${r-x>=0?'gn':'rd'}">${fmt(r-x)}</b></div>`}).join('')}</div>
 <div class=cd><h3>آخر التجديدات</h3>${[...S.rn].reverse().slice(0,5).map(r=>`<div class=ro onclick="go('${r.member_id}')"><span>${esc(nmm(r.member_id))}<small>${fd(r.start_date)} ← ${fd(r.end_date)}</small></span><b>${fmt(r.price)}</b></div>`).join('')||'<small>لا توجد تجديدات</small>'}</div>
-<div class=cd><h3>مصاريف الشهر</h3>${[...S.ex].reverse().filter(e=>inM(e.exp_date)).map(e=>`<div class=ro style="cursor:default"><span>${esc(e.name)}<small>${fd(e.exp_date)}${e.descr?' · '+esc(e.descr):''}</small></span><b class=rd>${fmt(e.amount)}</b></div>`).join('')||'<small>لا توجد مصاريف</small>'}</div>`}
+<div class=cd><h3>مصاريف الشهر</h3>${[...S.ex].reverse().filter(e=>e.exp_date.slice(0,7)===mo).map(e=>`<div class=ro style="cursor:default"><span>${esc(e.name)}<small>${fd(e.exp_date)}${e.descr?' · '+esc(e.descr):''}</small></span><b class=rd>${fmt(e.amount)}</b></div>`).join('')||'<small>لا توجد مصاريف</small>'}</div>`}
 function al(){const K2={soon:'يقترب الانتهاء',today:'ينتهي اليوم',expired:'منتهي'};return `<button class="b g" style="width:100%" onclick=readAll()>تحديد الكل كمقروء</button><div class=cd>${[...S.al].reverse().map(a=>`<div class=ro onclick="go('${a.member_id}')"><span>${a.read?'':'🔴 '}${esc(nmm(a.member_id))}<small>${fd(a.created_at.slice(0,10))} · ينتهي ${fd(a.sub_end)}</small></span><b class="${a.kind==='soon'?'yl':'rd'}">${K2[a.kind]}</b></div>`).join('')||'<small>لا توجد تنبيهات</small>'}</div>`}
 async function readAll(){const{error}=await sb.from('alerts').update({read:true}).eq('read',false);if(error)return fail(error);load()}
 
