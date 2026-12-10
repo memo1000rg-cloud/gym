@@ -1,0 +1,157 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>BLACK CAVE Manager</title>
+<style>
+:root{--bg:#000;--cd:#080d1a;--ln:#12305a;--tx:#e8f0ff;--mu:#8aa0c8;--ac:#00b4ff;--rd:#ff4d6a;--gn:#2ee59d;--yl:#ffd24d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px Tahoma,'Segoe UI',sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px}
+h1,h3{margin:0 0 8px}h1{color:var(--ac);font-size:20px;text-shadow:0 0 14px #00b4ffaa}
+#sy{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--ln)}
+#sy.ok{color:var(--gn)}#sy.off{color:var(--rd)}#sy.busy{color:var(--yl)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 8px;position:sticky;top:0;background:var(--bg);z-index:5}nav:empty{display:none}
+nav button{flex:none;background:var(--cd);color:var(--mu);border:1px solid var(--ln);border-radius:10px;padding:9px 14px;font:inherit}
+nav .on{color:#fff;border-color:var(--ac);box-shadow:0 0 10px #00b4ff66}
+main{max-width:980px;margin:auto;padding:8px 12px 80px}
+.cd{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:10px 0}
+.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}.gr .cd{margin:0}
+small,label{display:block;color:var(--mu);font-size:13px}
+.big{font-size:21px;font-weight:700;margin-top:4px}.rd{color:var(--rd)}.gn{color:var(--gn)}.yl{color:var(--yl)}.gy{color:var(--mu)}
+.ro{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer}.ro:last-child{border:0}
+.cr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--ln)}.cr:last-child{border:0}.cr>div:first-child{flex:1;cursor:pointer}
+.cx{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.cx .b{padding:7px 14px;margin:0;font-size:13px}
+input,select,textarea{width:100%;background:#050a14;color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:11px;margin:5px 0;font:inherit}
+.b{background:var(--ac);color:#001425;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;margin:4px 0}
+.b.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}.b.r{background:var(--rd);color:#fff}.b.wa{background:#25d366}.b:disabled{opacity:.5}
+.bt{display:flex;gap:6px;flex-wrap:wrap}.bt>*{flex:1 1 90px}
+#md{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:9}#md[hidden],#ts[hidden]{display:none}
+.mb{background:var(--cd);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;border:1px solid var(--ac)}
+#ts{position:fixed;bottom:20px;left:12px;right:12px;background:#0d2040;border:1px solid var(--ac);padding:12px;border-radius:12px;z-index:10;text-align:center}
+.lg{max-width:380px;margin:12vh auto}
+</style></head><body>
+<div id=app></div><div id=md hidden></div><div id=ts hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.1"></script>
+<script>window.supabase||document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.1/dist/umd/supabase.js"><\/script>')</script>
+<script>
+const CFG={url:'https://qbqezkkrpixzoaooqzkw.supabase.co',key:'sb_publishable_h6m5jAF_q3hroSv1E1GgXw_JmDinoUb'}; // ← الصق هنا Project URL و Publishable key
+let url=CFG.url||localStorage.sbu,key=CFG.key||localStorage.sbk,sb,K,started;
+const S={m:[],pv:{},rn:[],py:[],ex:[],al:[],pf:{},tab:'mem',q:'',f:'all',sel:'',mo:'',role:''};
+const $=s=>document.querySelector(s),
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+digits=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),
+num=s=>Number(digits(s).replace(/[^\d.]/g,''))||0,
+n0=n=>Number(n||0).toLocaleString('en-US'),fmt=n=>n0(n)+' د.ع',
+today=()=>new Date().toLocaleDateString('en-CA'),
+fd=d=>d?d.split('-').reverse().join('/'):'',
+sum=(a,f)=>a.reduce((s,x)=>s+Number(f(x)||0),0),
+loc=p=>p?'0'+p.slice(3):'',
+norm=p=>{let n=digits(p).replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);if(n[0]==='0')n='964'+n.slice(1);else if(n[0]==='7')n='964'+n;return /^964\d{9,10}$/.test(n)?n:''},
+toast=m=>{const t=$('#ts');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4500)},
+fail=e=>toast('⚠️ '+(e.code==='23505'?'رقم الهاتف مسجل مسبقاً':e.code==='23503'?'لا يمكن الحذف: له سجلات مالية':e.message||e)),
+getQ=()=>JSON.parse(localStorage.q||'[]'),
+adm=()=>S.role==='admin',
+nmm=id=>S.m.find(m=>m.id===id)?.name||'—',
+dd=m=>m.sub_end?Math.round((new Date(m.sub_end)-new Date(today()))/864e5):null,
+st=m=>{const d=dd(m);return d===null?['gy','بدون اشتراك']:d<0?['rd','منتهي']:d<=3?['yl','ينتهي قريباً']:['gn','فعّال']},
+modal=h=>{$('#md').innerHTML=`<div class=mb>${h}<button class="b g" style="width:100%" onclick=closeM()>إغلاق</button></div>`;$('#md').hidden=false},
+closeM=()=>$('#md').hidden=true,
+setSync=s=>{const e=$('#sy');if(!e)return;const q=getQ().length;e.className=s;e.textContent=(s==='ok'?'● متزامن':s==='busy'?'● جارٍ التحديث':'● لا يوجد اتصال')+(q?` · ${q} بالانتظار`:'')};
+
+// ---- البيانات والمزامنة ----
+async function all(t,o='id'){let r=[],i=0;for(;;){const{data,error}=await sb.from(t).select('*').order(o).range(i,i+999);if(error)throw error;r=r.concat(data);if(data.length<1000)return r;i+=1000}}
+async function load(){setSync('busy');try{
+const q=[all('members')];if(adm())q.push(all('member_private','member_id'),all('renewals'),all('payments'),all('expenses'),all('alerts'),all('profiles'));
+const r=await Promise.all(q);S.m=r[0];
+if(adm()){S.pv=Object.fromEntries(r[1].map(x=>[x.member_id,x]));const by=x=>x.sort((p,q)=>p.created_at<q.created_at?-1:1);S.rn=by(r[2]);S.py=by(r[3]);S.ex=by(r[4]);S.al=r[5];S.pf=Object.fromEntries(r[6].map(x=>[x.id,x.email]))}
+setSync(navigator.onLine?'ok':'off');if(!document.activeElement?.matches('#m input,#m select'))render()}catch(e){setSync('off');if(navigator.onLine)toast('⚠️ '+(e.message||e))}}
+async function rpc(fn,a){
+const net=m=>!navigator.onLine||/fetch|network|load failed/i.test(m||'');
+try{const{data,error}=await sb.rpc(fn,a);if(error){if(net(error.message))throw{net:1};throw error}return data}
+catch(e){if(e.net||net(e.message)){const q=getQ();q.push({fn,a});localStorage.q=JSON.stringify(q);setSync('off');toast('لا يوجد اتصال — العملية محفوظة وستُرسل تلقائياً');return null}throw e}}
+async function flush(){let q=getQ();while(q.length&&navigator.onLine){const j=q[0],{error}=await sb.rpc(j.fn,j.a);if(error&&/fetch|network|load failed/i.test(error.message))break;if(error)toast('⚠️ فشلت عملية مؤجلة: '+error.message);q=getQ();q.shift();localStorage.q=JSON.stringify(q)}load()}
+
+// ---- واتساب (يفتح المحادثة برسالة جاهزة، وأنت تضغط إرسال) ----
+function waRem(id){const m=S.m.find(x=>x.id===id),n=norm(m.phone);if(!m.sub_end)return toast('لا يوجد اشتراك لهذا المشترك');if(!n)return toast('رقم غير صالح');
+window.open('https://wa.me/'+n+'?text='+encodeURIComponent(`مرحباً ${m.name} 👋\n\nنحب نذكرك أن اشتراكك في BLACK CAVE GYM راح ينتهي بتاريخ ${fd(m.sub_end)}.\n\nننتظرك للتجديد ومواصلة التقدم 💪\n\nBLACK CAVE GYM`),'_blank')}
+
+// ---- الصفحات ----
+const V={mem,home,al,prof},go=id=>{S.sel=id;S.tab='prof';render()};
+function render(){if(!$('#m'))return;const un=S.al.filter(a=>!a.read).length;
+$('#nv').innerHTML=adm()?[['mem','المشتركين'],['home','الرئيسية'],['al','التنبيهات'+(un?' 🔴'+un:'')]].map(([k,n])=>`<button class="${S.tab===k||(S.tab==='prof'&&k==='mem')?'on':''}" onclick="S.tab='${k}';render()">${n}</button>`).join(''):'';
+$('#m').innerHTML=V[S.tab]()}
+const row=m=>{const[c,t]=st(m);return `<div class=cr><div onclick="go('${m.id}')"><b>${esc(m.name)}</b><small>${esc(loc(m.phone))}</small><small class=${c}>● ${t}${m.sub_end?' · '+fd(m.sub_end):''}</small></div>${adm()?`<div class=cx><button class=b onclick="renewForm('${m.id}')">تجديد</button><button class="b wa" onclick="waRem('${m.id}')">تنبيه اشتراكك راح يخلص</button></div>`:''}</div>`},
+list=()=>{const q=digits(S.q).trim().toLowerCase();return S.m.filter(m=>(!q||m.name.toLowerCase().includes(q)||m.phone.includes(q)||loc(m.phone).includes(q))&&(S.f==='all'||st(m)[0]===S.f)).sort((a,b)=>(a.sub_end||'9')<(b.sub_end||'9')?-1:1).slice(0,150).map(row).join('')||'<small>لا يوجد مشتركين</small>'};
+function mem(){return `<button class=b style="width:100%;font-size:18px;padding:14px" onclick=memForm()>+ مشترك جديد</button>
+<input placeholder="🔍 ابحث بالاسم أو الرقم" value="${esc(S.q)}" oninput="S.q=this.value;$('#res').innerHTML=list()">
+<div class=bt>${[['all','الكل'],['gn','فعّال'],['yl','قريب'],['rd','منتهي']].map(([k,n])=>`<button class="b ${S.f===k?'':'g'}" onclick="S.f='${k}';render()">${n}</button>`).join('')}</div><div id=res class=cd>${list()}</div>`}
+
+function prof(){const m=S.m.find(x=>x.id===S.sel),back=`<button class="b g" onclick="S.tab='mem';render()">← رجوع</button>`;if(!m)return back;const[c,t]=st(m),v=S.pv[m.id]||{};
+let h=back+`<div class=cd><h3>${esc(m.name)}</h3><small>${esc(loc(m.phone))}${m.gender?' · '+esc(m.gender):''}${m.birth?' · '+fd(m.birth):''}</small><div class="big ${c}">${t}${m.sub_end?' · '+fd(m.sub_end):''}</div>${adm()?`<div class=bt><button class=b onclick="renewForm('${m.id}')">تجديد الاشتراك</button><button class="b wa" onclick="waRem('${m.id}')">تنبيه اشتراكك راح يخلص</button></div>`:''}</div>`;
+if(!adm())return h;
+const R=S.rn.filter(r=>r.member_id===m.id).reverse();
+return h+`<div class=cd><h3>سجل الاشتراكات</h3>${R.map(r=>{const pd=sum(S.py.filter(p=>p.renewal_id===r.id),p=>p.amount),rem=r.price-pd;return `<div class=cr><div style="cursor:default"><b>${fd(r.start_date)} ← ${fd(r.end_date)}</b><small>${r.months} شهر · السعر ${fmt(r.price)} · مدفوع ${fmt(pd)}</small></div><div class=cx><b class="${rem>0?'rd':'gn'}">${rem>0?'باقي '+fmt(rem):'مسدّد ✅'}</b>${rem>0?`<button class=b onclick="payForm('${r.id}')">دفعة</button>`:''}</div></div>`}).join('')||'<small>لا توجد اشتراكات</small>'}</div>
+<div class=cd><h3>المعلومات الصحية والرياضية</h3><small>مشاكل صحية: ${v.health_issue?'نعم':'لا'}</small>${[['التفاصيل',v.health_details],['الإصابات',v.injuries],['ملاحظات صحية',v.health_notes],['الطول',v.height&&v.height+' سم'],['الوزن الابتدائي',v.start_weight&&v.start_weight+' كغم'],['الهدف',v.goal],['ملاحظات',v.notes]].filter(x=>x[1]).map(x=>`<small>${x[0]}: ${esc(x[1])}</small>`).join('')}<small>سجّله: ${esc(S.pf[m.created_by]||'—')} · ${fd((m.created_at||'').slice(0,10))}</small></div>
+<div class=bt><button class="b g" onclick="memForm('${m.id}')">تعديل</button><button class="b r" onclick="delMem('${m.id}')">حذف</button></div>`}
+
+function memForm(id){const m=S.m.find(x=>x.id===id)||{},v=S.pv[id]||{};modal(`<h3>${id?'تعديل مشترك':'مشترك جديد'}</h3>
+<input id=n placeholder="الاسم الكامل *" value="${esc(m.name)}"><input id=h inputmode=tel placeholder="رقم الهاتف *" value="${esc(loc(m.phone))}">
+<label>تاريخ الميلاد</label><input id=b type=date value="${m.birth||''}"><select id=g><option value="">الجنس</option><option ${m.gender==='ذكر'?'selected':''}>ذكر</option><option ${m.gender==='أنثى'?'selected':''}>أنثى</option></select>
+<select id=hi><option value=0>مشاكل صحية؟ لا</option><option value=1 ${v.health_issue?'selected':''}>مشاكل صحية؟ نعم</option></select>
+<textarea id=hd placeholder="تفاصيل المشاكل الصحية">${esc(v.health_details)}</textarea><input id=ij placeholder="الإصابات السابقة" value="${esc(v.injuries)}"><input id=hn placeholder="ملاحظات صحية" value="${esc(v.health_notes)}">
+<input id=ht inputmode=numeric placeholder="الطول (سم)" value="${v.height||''}"><input id=wt inputmode=numeric placeholder="الوزن الابتدائي (كغم)" value="${v.start_weight||''}">
+<select id=gl><option value="">الهدف التدريبي</option>${['تضخيم','تنشيف','لياقة وصحة','زيادة القوة'].map(x=>`<option ${v.goal===x?'selected':''}>${x}</option>`).join('')}</select><textarea id=nt placeholder="ملاحظات إضافية">${esc(v.notes)}</textarea>
+<button class=b id=ms onclick="saveMem('${id||''}')">حفظ</button>`)}
+async function saveMem(id){const name=$('#n').value.trim(),phone=norm($('#h').value);if(!name)return toast('اكتب الاسم');if(!phone)return toast('رقم الهاتف غير صحيح (07XXXXXXXXX)');
+const f=x=>$('#'+x).value.trim()||null,pv={health_issue:$('#hi').value==='1',health_details:f('hd'),injuries:f('ij'),health_notes:f('hn'),height:num($('#ht').value)||null,start_weight:num($('#wt').value)||null,goal:f('gl'),notes:f('nt')};$('#ms').disabled=true;
+try{if(id){const a=await sb.from('members').update({name,phone,birth:f('b'),gender:f('g')}).eq('id',id);if(a.error)throw a.error;const b=await sb.from('member_private').upsert({member_id:id,...pv});if(b.error)throw b.error}
+else{const r=await rpc('g_add_member',{p_name:name,p_phone:phone,p_birth:f('b'),p_gender:f('g'),p_health:pv.health_issue,p_hdetails:pv.health_details,p_injuries:pv.injuries,p_hnotes:pv.health_notes,p_height:pv.height,p_weight:pv.start_weight,p_goal:pv.goal,p_notes:pv.notes});if(!r){closeM();return}}
+closeM();load()}catch(e){fail(e);$('#ms').disabled=false}}
+async function delMem(id){if(!confirm('حذف المشترك نهائياً؟ (غير ممكن إذا له اشتراكات مسجلة)'))return;const{error}=await sb.from('members').delete().eq('id',id);if(error)return fail(error);S.tab='mem';load()}
+
+const rt=()=>$('#rr').textContent='المتبقي: '+fmt(num($('#rp').value)-num($('#ra').value));
+function renewForm(id){K=crypto.randomUUID();const m=S.m.find(x=>x.id===id),s=m.sub_end&&dd(m)>=0?m.sub_end:today();
+modal(`<h3>تجديد — ${esc(m.name)}</h3><label>المدة</label><select id=rm>${[1,2,3,6,12].map(x=>`<option value=${x}>${x} شهر</option>`).join('')}</select><label>تاريخ البداية</label><input id=rs type=date value="${s}"><input id=rp inputmode=numeric placeholder="سعر الاشتراك" oninput=rt()><input id=ra inputmode=numeric placeholder="المبلغ المستلم" oninput=rt()><select id=rd><option value=cash>نقداً</option><option value=transfer>تحويل</option></select><div class=big id=rr></div><button class=b id=rb onclick="saveRenew('${id}')">حفظ التجديد</button>`);rt()}
+async function saveRenew(id){const price=num($('#rp').value),paid=num($('#ra').value);if(price<=0)return toast('اكتب سعر الاشتراك');if(paid>price)return toast('المبلغ المستلم أكبر من السعر');$('#rb').disabled=true;
+try{const r=await rpc('g_renew',{p_member:id,p_start:$('#rs').value,p_months:Number($('#rm').value),p_price:price,p_paid:paid,p_method:$('#rd').value,p_idem:K});closeM();if(r)load()}catch(e){fail(e);$('#rb').disabled=false}}
+function payForm(rid){K=crypto.randomUUID();modal(`<h3>تسديد دفعة</h3><input id=pa inputmode=numeric placeholder="المبلغ"><label>التاريخ</label><input id=pd type=date value="${today()}"><select id=pm><option value=cash>نقداً</option><option value=transfer>تحويل</option></select><button class=b id=ps onclick="savePay('${rid}')">حفظ</button>`)}
+async function savePay(rid){const a=num($('#pa').value);if(a<=0)return toast('اكتب المبلغ');$('#ps').disabled=true;
+try{const r=await rpc('g_pay',{p_renewal:rid,p_amount:a,p_date:$('#pd').value,p_method:$('#pm').value,p_idem:K});closeM();if(r)load()}catch(e){fail(e);$('#ps').disabled=false}}
+function expForm(){modal(`<h3>مصروف جديد</h3><input id=en placeholder="اسم المصروف"><input id=ea inputmode=numeric placeholder="المبلغ"><label>التاريخ</label><input id=ed type=date value="${today()}"><input id=ex placeholder="وصف (اختياري)"><button class=b id=es onclick=saveExp()>حفظ</button>`)}
+async function saveExp(){const name=$('#en').value.trim(),amount=num($('#ea').value);if(!name||amount<=0)return toast('اكتب الاسم والمبلغ');$('#es').disabled=true;
+const{error}=await sb.from('expenses').insert({name,amount,exp_date:$('#ed').value,descr:$('#ex').value.trim()||null});if(error){fail(error);$('#es').disabled=false;return}closeM();load()}
+
+const card=(a,b,c)=>`<div class=cd><small>${a}</small><div class="big ${c||''}">${b}</div></div>`;
+function home(){const mo=S.mo||today().slice(0,7),inM=d=>(d||'').slice(0,7)===mo,cnt=k=>S.m.filter(m=>st(m)[0]===k).length,
+rev=sum(S.py.filter(p=>inM(p.pay_date)),p=>p.amount),ex=sum(S.ex.filter(e=>inM(e.exp_date)),e=>e.amount),
+debts=sum(S.rn,r=>Math.max(0,r.price-sum(S.py.filter(p=>p.renewal_id===r.id),p=>p.amount)));
+return `<div class=gr>${card('كل المشتركين',S.m.length)}${card('اشتراك فعّال',cnt('gn'),'gn')}${card('ينتهي خلال 3 أيام',cnt('yl'),'yl')}${card('منتهي',cnt('rd'),'rd')}</div>
+<input type=month value="${mo}" onchange="S.mo=this.value;render()">
+<div class=gr>${card('المقبوض',fmt(rev),'gn')}${card('المصاريف',fmt(ex),'rd')}${card('صافي الربح',fmt(rev-ex),rev-ex>=0?'gn':'rd')}${card('ديون متبقية',fmt(debts),'yl')}</div>
+<button class=b style="width:100%" onclick=expForm()>+ مصروف</button>
+<div class=cd><h3>آخر التجديدات</h3>${[...S.rn].reverse().slice(0,5).map(r=>`<div class=ro onclick="go('${r.member_id}')"><span>${esc(nmm(r.member_id))}<small>${fd(r.start_date)} ← ${fd(r.end_date)}</small></span><b>${fmt(r.price)}</b></div>`).join('')||'<small>لا توجد تجديدات</small>'}</div>
+<div class=cd><h3>مصاريف الشهر</h3>${[...S.ex].reverse().filter(e=>inM(e.exp_date)).map(e=>`<div class=ro style="cursor:default"><span>${esc(e.name)}<small>${fd(e.exp_date)}${e.descr?' · '+esc(e.descr):''}</small></span><b class=rd>${fmt(e.amount)}</b></div>`).join('')||'<small>لا توجد مصاريف</small>'}</div>`}
+function al(){const K2={soon:'يقترب الانتهاء',today:'ينتهي اليوم',expired:'منتهي'};return `<button class="b g" style="width:100%" onclick=readAll()>تحديد الكل كمقروء</button><div class=cd>${[...S.al].reverse().map(a=>`<div class=ro onclick="go('${a.member_id}')"><span>${a.read?'':'🔴 '}${esc(nmm(a.member_id))}<small>${fd(a.created_at.slice(0,10))} · ينتهي ${fd(a.sub_end)}</small></span><b class="${a.kind==='soon'?'yl':'rd'}">${K2[a.kind]}</b></div>`).join('')||'<small>لا توجد تنبيهات</small>'}</div>`}
+async function readAll(){const{error}=await sb.from('alerts').update({read:true}).eq('read',false);if(error)return fail(error);load()}
+
+function menu(){modal(`<h3>الإعدادات</h3>${adm()?`<small>الحسابات: ${Object.values(S.pf).map(esc).join('، ')}</small><small>لإضافة موظف: Supabase ← Authentication ← Users ← Add user (يصير موظف تلقائياً)</small><button class="b g" style="width:100%" onclick=bak()>نسخة احتياطية (JSON)</button>`:''}<button class="b g" style="width:100%" onclick=test()>فحص الاتصال بقاعدة البيانات</button><button class="b r" style="width:100%" onclick=out()>تسجيل الخروج</button>`)}
+async function test(){try{const{count,error}=await sb.from('members').select('*',{count:'exact',head:true});if(error)throw error;const{data}=await sb.auth.getUser();toast(`✅ القاعدة السحابية شغالة — ${count} مشترك — ${data.user.email}`)}catch(e){fail(e)}}
+function bak(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({members:S.m,private:S.pv,renewals:S.rn,payments:S.py,expenses:S.ex,alerts:S.al})],{type:'application/json'}));a.download='blackcave-backup-'+today()+'.json';a.click()}
+const out=async()=>{await sb.auth.signOut();location.reload()};
+
+// ---- تشغيل ----
+async function start(){const{data:u}=await sb.auth.getUser(),{data:p}=await sb.from('profiles').select('role').eq('id',u.user.id).maybeSingle();
+if(!p){$('#app').innerHTML='<div class="cd lg"><h3>حسابك غير مفعّل</h3><small>تواصل مع المدير</small></div>';return}
+S.role=p.role;$('#app').innerHTML=`<header><h1>BLACK CAVE</h1><span class=gy>${adm()?'مدير':'موظف'}</span><span id=sy></span><button class="b g" style="margin:0;padding:6px 12px" onclick=menu()>⚙️</button></header><nav id=nv></nav><main id=m></main>`;
+render();await load();flush();if(adm())sb.rpc('g_alerts').then(()=>load());
+if(started)return;started=1;
+sb.channel('live').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(start.t);start.t=setTimeout(load,300)}).subscribe(s=>{if(s==='SUBSCRIBED')setSync('ok')});
+addEventListener('online',flush);addEventListener('offline',()=>setSync('off'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();flush()}})}
+async function doLogin(){const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});error?toast('⚠️ '+(/confirm/i.test(error.message)?'الحساب غير مؤكد — فعّل Auto Confirm بـ Supabase':/invalid/i.test(error.message)?'الإيميل أو الباسورد غلط':error.message)):start()}
+async function boot(){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if(!url||!key){$('#app').innerHTML=`<div class="cd lg"><h3>ربط قاعدة البيانات</h3><input id=su placeholder="Project URL"><input id=sk placeholder="Publishable key"><button class=b onclick="localStorage.sbu=$('#su').value.trim();localStorage.sbk=$('#sk').value.trim();location.reload()">حفظ</button></div>`;return}
+sb=supabase.createClient(url,key);const{data}=await sb.auth.getSession();
+if(data.session)start();else $('#app').innerHTML='<div class="cd lg"><h1>BLACK CAVE Manager</h1><input id=em type=email placeholder="البريد الإلكتروني"><input id=pw type=password placeholder="كلمة المرور"><button class=b onclick=doLogin()>دخول</button></div>'}
+boot().catch(e=>$('#app').innerHTML='<div class="cd lg"><h3>⚠️ خطأ بالتشغيل</h3><small>'+esc(e.message||e)+'</small><small>تأكد من الإنترنت، وافتح الموقع من الرابط مو من الملف مباشرة</small></div>');
+</script></body></html>
